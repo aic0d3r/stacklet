@@ -98,6 +98,10 @@ Source and bug reports: https://github.com/aic0d3r/stacklet
 
 tiling, tiling window manager, window management, kwin script, plasma 6, terminals, i3, productivity
 
+## Changelog 1.5.1
+
+Fixed: a tiled window that went fullscreen with another window on its screen could stay the size of its tile — the gap around it, the panel showing instead of covered — until it left fullscreen; its tile is now left alone while it is fullscreen, and the screen is laid out again when it comes back. Changing "Main window width" (and the centered and side column widths) now reaches screens that already had windows instead of keeping a dragged width; changing a width on the settings page also resets the widths you dragged for that layout, so the new width applies on every screen. Thanks to RixzZ.
+
 ## Changelog 1.5.0
 
 Settings now apply in place: windows floated with Meta+F, the scratchpad and dwindle splits survive a settings change (only "Use Meta+arrows" still restarts Stacklet). Many layout fixes: a desktop laid out while not in view no longer stacks several windows in one slot; resizing a tiled window from an outer edge returns it to its tile; windows that go fullscreen, minimized or to another Activity keep their tile in dwindle, monocle and Spotlight; stacks of nine or more rows stay equal; dragged widths and dwindle splits survive a sleeping or unplugged monitor; an error on one screen no longer stops the others. `stacklet-keys off` now gives back only the keys `on` cleared.
