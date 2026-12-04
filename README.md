@@ -8,178 +8,191 @@
 [![KDE Store](https://img.shields.io/badge/KDE%20Store-Stacklet-3daee9?logo=kde&logoColor=white)](https://store.kde.org/p/2380552/)
 [![License: GPL-3.0-or-later](https://img.shields.io/github/license/aic0d3r/stacklet?color=blue)](LICENSE)
 
-A small auto-tiling script made for KDE Plasma 6.8 and Wayland. It tiles your windows i3-style (master and stack, spiral, dwindle, monocle or centered master).
+Auto-tiling for KDE Plasma 6.8+ and Wayland, built on Plasma's native tile system so you get i3-style tiling without leaving Plasma. Kröhnkite replaces Plasma's tiling with its own, and Polonium uses Plasma's tiles, though I found both confusing and fiddly to configure. Stacklet drives Plasma's built-in tiles directly: resizing and `Meta+T` per-desktop layouts keep working, and you control everything from one settings page.
 
-[**Get it on the KDE Store**](https://store.kde.org/p/2380552/) · [Releases](https://github.com/aic0d3r/stacklet/releases) · [Changelog](CHANGELOG.md)
-
-## Why I made it
-
-I wanted tiling on Plasma without leaving Plasma. Kröhnkite does its own tiling instead of using Plasma's tiles. Polonium does use them, but I found both confusing and fiddly to set up.
-
-So I wrote Stacklet, made for Plasma 6.8 and newer. It drives Plasma's native tiles, so resizing, Meta+T layouts and per-desktop tile layouts keep working. Install it, tick it in KWin Scripts, done.
-
-Everything tiles by default except system apps, games and media players; you change that from a normal settings page.
+[**Get it on the KDE Store**](https://store.kde.org/p/2380552/) · [Install](#install) · [Layouts](#layouts) · [Shortcuts](#shortcuts) · [Known limits](#known-limits) · [Releases](https://github.com/aic0d3r/stacklet/releases) · [Changelog](CHANGELOG.md)
 
 ![Stacklet tiling terminal windows in a master and stack layout on KDE Plasma](docs/screenshot-tiling.png)
 
+> [!TIP]
+> ⭐ If Stacklet saves you window shuffling, star the repo at the top right or [rate it on the KDE Store](https://store.kde.org/p/2380552/) so other Plasma users can find it.
+
+## Install
+
+From the KDE Store: open **System Settings > Window Management > KWin Scripts > Get New Scripts**, search for *Stacklet*, install it, and tick its checkbox.
+
+From [Releases](https://github.com/aic0d3r/stacklet/releases), download `stacklet-<version>.kwinscript` and run:
+
+```sh
+kpackagetool6 -t KWin/Script -i stacklet-<version>.kwinscript
+```
+
+From a git checkout:
+
+```sh
+kpackagetool6 -t KWin/Script -i package        # first install
+kpackagetool6 -t KWin/Script -u package        # update
+./package.sh                                   # build build/stacklet-<version>.kwinscript
+```
+
+Enable **Stacklet** under **System Settings > Window Management > KWin Scripts** and click the gear icon to configure layouts and app rules. Settings apply when you close or leave System Settings, and shortcuts work right away. Do not run Stacklet alongside another tiling script such as Kröhnkite or Polonium.
+
+## Layouts
+
+Stacklet includes five layouts, each with a live preview on the settings page. You can pick a starting layout or assign one per screen and virtual desktop, and switch anytime; a lone window always fills the screen.
+
+| Layout | Behavior |
+| --- | --- |
+| Master and stack | Places the first window on the left or right and stacks the rest beside it |
+| Spiral | Gives each new window half of the remaining space |
+| Monocle | Fills the screen with one window at a time (`Meta+Shift+M` toggles on/off) |
+| Centered master | Keeps the main window centered (default 50% width), even with two windows, with others in side columns; optional stash shrinks side columns to 15% strips of live windows |
+| Dwindle | Splits the focused window's tile like Hyprland (side by side when wider than tall, else top and bottom) and returns closed-window space to its split neighbor |
+
 ## Features
 
-- Every normal window tiles by default ("Tile all apps"), while "Float system apps and utilities" (on by default) keeps System Settings, file pickers, password prompts, password managers, calculators, screenshot tools, image viewers and "Configure …" dialogs floating, and "Float games and media players" (also on) does the same for Steam, game launchers, Windows (.exe) apps and video and music players. Add your own apps under "Never tile". Meta+Alt+A adds or removes the focused window's app, so you never have to look up a window class.
-- Five layouts, each with a preview on the settings page:
-  - **Master and stack**: the first window on the left or right, the rest stacked beside it.
-  - **Spiral**: each new window takes half of the space left.
-  - **Monocle**: one window fills the screen.
-  - **Centered master**: the main window in the middle (its own width, default 50%), the others in columns on both sides. With two windows the main one stays centred. Optional **stash**: the side columns become narrow strips (default 15% each) of small, live windows.
-  - **Dwindle**, as in Hyprland: a new window splits the focused window's tile, side by side if that tile is wider than tall, else top and bottom. When a window closes, its neighbour in that split takes the space. Like in i3, Meta+Alt+H or Meta+Alt+V picks whether the next window opens beside or below the focused one, and Meta+Alt+E flips a split. Borders you drag between windows stay put.
-- Pick a starting layout, or one per screen and virtual desktop, and switch on the fly. A layout you switch to by shortcut, and widths you drag, are usually kept after a restart (see Known limits), until you change the layout the settings page gives that desktop. A lone window always fills the screen.
-- **Spotlight** (Meta+Alt+C): the focused window goes to the centre, every other tiled window to the stash. Press again to get the previous layout back.
-- **Scratchpad**: hide windows and call them up centred over any desktop (default 60% × 60% of the screen), one at a time.
-- Settings: main width, side, 1–2 main windows, where new windows land, gap, whether dragging a window out of its tile floats it, and screens or desktops where tiling is off.
-- Portrait screens get the layout turned 90°: main window on top, the rest side by side below. It re-tiles when you rotate a screen.
-- Pin apps as "always main", for example a browser kept big with terminals beside it. After closing a window, focus moves to the tile before it.
-- Drag the border between tiles to resize. The width sticks until that desktop has no tiled windows, or you change that width on the settings page.
+- Normal windows tile by default ("Tile all apps"), while "Float system apps and utilities" (on by default) floats System Settings, file pickers, password prompts, password managers, calculators, screenshot tools, image viewers, and "Configure ..." dialogs.
+- "Float games and media players" (also on by default) keeps Steam, game launchers, Windows `.exe` apps, and video or music players floating; add custom exceptions under "Never tile", or press `Meta+Alt+A` to toggle the focused app without looking up a window class.
+- Drag any inner border between tiles to resize; dragged widths stick until you change that width in settings or the desktop has no tiled windows left.
+- Spotlight (`Meta+Alt+C`) moves the focused window to the center and pushes all other tiled windows into the stash; press it again to restore the previous layout.
+- Scratchpad hides windows and summons them centered over any desktop (default 60% × 60% of the screen), one at a time.
+- Portrait monitors rotate the layout 90 degrees (main window on top, stack below) and re-tile when you rotate a screen.
+- Pin apps as "always main" (for example, keeping a browser wide beside terminals), and closing a window moves focus to the tile before it.
+- Configure main width, side, 1–2 main windows, new-window placement, gaps, drag-to-float behavior, and excluded screens or virtual desktops from the settings page.
 
 ![Stacklet settings page in KDE System Settings: layout choice with preview, app list and gaps](docs/screenshot-settings.png)
 
 ## Shortcuts
 
-Every shortcut can be changed in System Settings → Shortcuts (search for "Stacklet").
+Change any binding in **System Settings > Shortcuts** (search for "Stacklet").
 
 | Key | Action |
 | --- | --- |
-| Meta+Shift+Return | Make the focused window the main one |
-| Meta+F | Float / re-tile the focused window. On a window Stacklet leaves floating, it tiles just that window (dragging a tile out also floats it, unless you turn that off under Behavior) |
-| Meta+Alt+A | Tile / untile the focused window's app and save it to the settings ("Tile these apps", or "Never tile" with "Tile all apps" on; works on the built-in floating apps too) |
-| Meta+Alt+arrows | Focus the neighbouring tile (KWin's own shortcut) |
-| Meta+Alt+Shift+arrows | Swap with the neighbouring tile (Meta+Shift+arrows with "Use Meta+arrows", see below) |
-| Meta+Alt+] / Meta+Alt+[ | Grow / shrink the main window by 5% |
-| Meta+Shift+Space | Switch layout (master and stack, spiral, monocle, centered, dwindle) for this screen and desktop; kept after a restart |
-| Meta+Alt+H / Meta+Alt+V | Dwindle: the next new window opens beside / below the focused one (press again for automatic) |
-| Meta+Alt+E | Dwindle: flip the focused window's split between side by side and top and bottom |
-| Meta+Shift+M | Monocle on / off for this screen and desktop: every tiled window fills the area, the focused one on top |
-| Meta+Alt+. / Meta+Alt+, | Focus the next / previous tiled window (use this to cycle in monocle) |
-| Meta+Alt+T / Meta+Alt+Shift+T | Rotate the stack forwards / backwards |
-| Meta+Alt+C | Spotlight on / off: the focused window in the centre, the rest in the stash |
-| Meta+S | Show the next scratchpad window; the press after the last one hides it |
-| Meta+Ctrl+S | Send the focused window to the scratchpad; on a shown scratchpad window, put it back (tiled, or floating for apps Stacklet doesn't tile) |
-| Drag a window onto another tile | Swap the two |
+| `Meta+Shift+Return` | Move focused window to main |
+| `Meta+F` | Float or re-tile focused window (also tiles one app-floated window; dragging out floats unless disabled) |
+| `Meta+Alt+A` | Toggle tiling for focused window's app and save to settings |
+| `Meta+Alt+arrows` | Focus neighboring tile (KWin built-in) |
+| `Meta+Alt+Shift+arrows` | Swap with neighboring tile (`Meta+Shift+arrows` with "Use Meta+arrows") |
+| `Meta+Alt+]` / `Meta+Alt+[` | Grow or shrink main window by 5% |
+| `Meta+Shift+Space` | Cycle layout on this screen and desktop (saved across restarts) |
+| `Meta+Alt+H` / `Meta+Alt+V` | Set next new window beside or below focused one (`dwindle`; press again for auto) |
+| `Meta+Alt+E` | Flip focused window's split (`dwindle`) |
+| `Meta+Shift+M` | Toggle monocle on this screen and desktop |
+| `Meta+Alt+.` / `Meta+Alt+,` | Focus next or previous tiled window (cycles in monocle) |
+| `Meta+Alt+T` / `Meta+Alt+Shift+T` | Rotate stack forward or backward |
+| `Meta+Alt+C` | Toggle Spotlight (focused window centered, rest in stash) |
+| `Meta+S` | Show next scratchpad window (hides after the last one) |
+| `Meta+Ctrl+S` | Send focused window to scratchpad, or return a shown one |
+| Drag window onto another tile | Swap the two windows |
 
-Prefer the Hyprland way (Meta+arrows focus, Meta+Shift+arrows swap)? Tick **Use Meta+arrows** on the Shortcuts tab of Stacklet's settings. KWin's own Quick Tile and Move to Screen shortcuts hold those keys and a script can't free them, so after ticking it, run `bash ~/.local/share/kwin/scripts/stacklet/contents/stacklet-keys install` once (or `package/contents/stacklet-keys` from a checkout). That adds "Stacklet: use Meta+arrows" and "Stacklet: give Meta+arrows back to KWin" to the app menu and KRunner; you can also run the script with `on` or `off` yourself. `off` gives back only the KWin keys that `on` cleared (it keeps a list in `~/.local/state/stacklet/keys`). Or clear **Quick Tile Window to the Left / Right / Top / Bottom** and **Move Window to Next / Previous Screen** by hand in System Settings → Shortcuts → System Services → Window Management (older Plasma: Shortcuts → KWin).
-
-## Install
-
-From the KDE Store: System Settings → Window Management → KWin Scripts → **Get New Scripts**, search for *Stacklet*, install, then tick it in the list.
-
-Or download `stacklet-<version>.kwinscript` from [Releases](https://github.com/aic0d3r/stacklet/releases) and run `kpackagetool6 -t KWin/Script -i stacklet-<version>.kwinscript`.
-
-From a checkout:
+To use Hyprland-style `Meta+arrows` for focus and `Meta+Shift+arrows` for swap, tick **Use Meta+arrows to focus and Meta+Shift+arrows to swap** on the Shortcuts tab in Stacklet's settings. KWin's Quick Tile and Move to Screen bindings hold those keys and a script cannot clear them on its own, so run this once after ticking the box:
 
 ```sh
-kpackagetool6 -t KWin/Script -i package        # first time
-kpackagetool6 -t KWin/Script -u package        # update
-./package.sh                                   # or build build/stacklet-<version>.kwinscript
+bash ~/.local/share/kwin/scripts/stacklet/contents/stacklet-keys install
 ```
 
-Then enable **Stacklet** in System Settings → Window Management → KWin Scripts. Settings (layout, apps, sizes) are under the gear icon there; they take effect when you close or leave System Settings. The shortcuts work right away.
-
-Don't run it together with another tiling script (Kröhnkite, Polonium, …).
-
-## Bugs and ideas
-
-Found a bug? [Open an issue](https://github.com/aic0d3r/stacklet/issues/new/choose). Questions and ideas go in [Discussions](https://github.com/aic0d3r/stacklet/discussions). This is a personal project, so replies may take a day or two.
+From a git checkout, run `package/contents/stacklet-keys install`. This adds "Stacklet: use Meta+arrows" and "Stacklet: give Meta+arrows back to KWin" to the app menu and KRunner, or you can run `stacklet-keys` with `on` or `off` (`off` restores only the keys `on` cleared, tracked in `~/.local/state/stacklet/keys`). To do it by hand instead, clear **Quick Tile Window to the Left / Right / Top / Bottom** and **Move Window to Next / Previous Screen** in **System Settings > Shortcuts > System Services > Window Management** (or **Shortcuts > KWin** on older Plasma).
 
 <details>
 <summary><h2>Tests</h2></summary>
+
+Check the layout math with:
 
 ```sh
 node test.js
 ```
 
-Checks the layout maths.
-
-Each suite below starts Stacklet in a private virtual KWin: its own D-Bus session, config, data, cache and state folders, so your real session is not touched. `tests/common.sh` holds that setup and the helpers. They need `kwin_wayland`, `dbus-run-session`, `qdbus6` and python3 with PyQt6; `tests/save` also python's `dbus` module.
+Each integration suite below runs Stacklet inside a private virtual KWin (`tests/common.sh`) with its own D-Bus session, config, data, cache, and state folders so your live session stays untouched. They need `kwin_wayland`, `dbus-run-session`, `qdbus6`, and Python 3 with PyQt6 (`tests/save` also needs Python's `dbus` module).
 
 ```sh
 tests/stress/run.sh            # or: tests/stress/run.sh spiral
 ```
 
-Crash stress test: opens and closes a few hundred windows in each layout, and fails if KWin dies. It exists because holding windows in a `WeakSet`/`WeakMap` crashed KWin when a window closed.
+Opens and closes several hundred windows per layout and fails if KWin crashes (added after holding windows in a `WeakSet`/`WeakMap` crashed KWin on close).
 
 ```sh
-tests/layouts/run.sh            # where does every window end up in each layout, with 2 to 20 windows, and on a portrait screen?
+tests/layouts/run.sh            # check 2-20 windows across all layouts and portrait mode
 ```
 
-It prints every window's position and fails unless each window is where the layout maths puts it (20 windows in master and stack and in centered, 10 in the others, then 4 on a portrait screen), or monocle doesn't stack. To reproduce a setup, pass your own kwinrc section: `KWINRC=$'[Script-stacklet]\nlayoutSpiral=true' tests/layouts/run.sh - 5`; `SIZE=2560x1080` picks another screen size.
+Prints every window's geometry and fails if any window misses its calculated slot (20 windows in master and stack and centered, 10 in the rest, then 4 on a portrait screen) or if monocle fails to stack. Reproduce a setup with `KWINRC=$'[Script-stacklet]\nlayoutSpiral=true' tests/layouts/run.sh - 5` or pick a screen size with `SIZE=2560x1080`.
 
 ```sh
 tests/dwindle/run.sh
 ```
 
-Same private virtual KWin. It opens three windows, focuses the first, opens a fourth and closes the third, and fails unless the fourth splits the focused window's tile and the closed window's neighbour takes its space. Then it drags an inner border and checks it stays put when the next window opens, and checks Meta+Alt+H, Meta+Alt+V and Meta+Alt+E.
+Opens three windows, focuses the first, opens a fourth, and closes the third to verify split targeting and neighbor recovery, then checks dragged inner borders and `Meta+Alt+H`, `Meta+Alt+V`, and `Meta+Alt+E`.
 
 ```sh
-tests/shortcuts/run.sh         # fires every shortcut and checks what it did, and that its key is free
+tests/shortcuts/run.sh         # fire every shortcut and verify key availability
 ```
 
-Same private virtual KWin, with four windows. It also starts from a 1.0.0-style saved config, to check that upgrading picks up the new keys, and fails if Stacklet makes a failed call to Plasma's shell, which doesn't run there. It sees a fresh Plasma's KWin and service shortcuts (Spectacle, screen reader, …) but not plasmashell's, so check new keys against `kglobalshortcutsrc` too.
+Tests all shortcuts across four windows, checks migration from a 1.0.0-style config, and fails if Stacklet makes a failed call to Plasma's shell. Because the test environment includes KWin and service defaults (Spectacle, screen reader) without `plasmashell`, check new bindings against `kglobalshortcutsrc` too.
 
 ```sh
-tests/dialogs/run.sh           # do dialogs, About boxes and tool windows stay floating?
+tests/dialogs/run.sh           # verify dialogs, About boxes, and tool windows stay floating
 ```
 
-Same private virtual KWin, with the app list and with "Tile all apps". It opens two normal windows plus dialogs (with and without a parent, modal or not), an About box, a tool window, a fixed-size window and an invisible helper window (hidden from the taskbar and the task switcher, like Xwayland Video Bridge), and fails if anything but the normal windows (and the non-modal parentless dialog, see Known limits) gets a tile. Two more runs use an mpv window with "Tile all apps": it must tile with "Float games and media players" off and float with it on.
+Tests the app list and "Tile all apps" against normal windows, dialogs (parented/parentless, modal/non-modal), an About box, a tool window, a fixed-size window, and an invisible helper window (hidden from taskbar and switcher, like Xwayland Video Bridge). Also checks that `mpv` tiles when "Float games and media players" is off and floats when it is on.
 
 ```sh
-tests/activities/run.sh        # does a window on another Activity leave a gap?
+tests/activities/run.sh        # verify windows on other Activities leave no gap
 ```
 
-Same private virtual KWin, plus Plasma's activity service with a second Activity. It moves one of three windows there and checks that the stack closes up, that the window tiles alone on its Activity, and that switching back keeps the layout.
+Starts Plasma's activity service with a second Activity, moves one of three windows there, and checks that the original stack closes up, the moved window tiles alone on its Activity, and switching back restores the layout.
 
 ```sh
-tests/reload/run.sh            # do changed settings apply without turning Stacklet off and on?
+tests/reload/run.sh            # verify in-place settings reload without restarting Stacklet
 ```
 
-Same private virtual KWin. It floats a window, has KWin re-read its config with nothing changed (Stacklet must keep running, so the window stays floating), then changes the gap and checks that it applies in place (the window still floats), then turns on Meta+arrows and checks that Stacklet restarted.
+Floats a window, triggers an unchanged config re-read (Stacklet must stay running so the window stays floating), changes the gap (applies in place), and toggles "Use Meta+arrows" (restarts Stacklet).
 
 ```sh
-tests/keys/run.sh             # does stacklet-keys free the right keys, and give back only those?
+tests/keys/run.sh             # verify stacklet-keys clears and restores only KWin defaults
 ```
 
-Same private virtual KWin with "Use Meta+arrows" on, so kglobalaccel and its saved keys are private too. It runs the bundled `stacklet-keys` against them: `on` clears KWin's Quick Tile and Move to Screen keys and leaves keys of your own alone (a second key on an action, another action cleared by hand), `off` gives back only the keys `on` cleared.
+Runs `stacklet-keys` against a private `kglobalaccel` config with "Use Meta+arrows" enabled: `on` clears KWin's Quick Tile and Move to Screen bindings while leaving custom user bindings intact, and `off` restores only what `on` cleared.
 
 ```sh
-tests/save/run.sh             # is what Stacklet saves written, and still there after a restart?
+tests/save/run.sh             # verify config persistence through Plasma's shell
 ```
 
-Same private virtual KWin. Stacklet saves through Plasma's shell, which doesn't run in these tests, so this one starts a stand-in for it (`shell.py`) after a while. What waited for the shell must go out on the next window focus: the layout switched by shortcut, the grown main width and a Meta+Alt+A app change must be in kwinrc, and still be there after Stacklet restarts. A stand-in, not the real plasmashell: started next to a private KWin, it has D-Bus-activated services (activities, portals, KDE Connect, …) started by your own session, with your real config.
+Starts a `shell.py` stand-in for `plasmashell` after startup and checks that queued layout switches, grown main widths, and `Meta+Alt+A` app changes flush to `kwinrc` on the next window focus and survive a Stacklet restart. Because `shell.py` runs alongside your session's D-Bus-activated services (activities, portals, KDE Connect), run it knowing those services share your real user config.
 
 ```sh
-tests/desktops/run.sh          # desktops not in view, stack borders, dwindle round trips
+tests/desktops/run.sh          # check hidden desktops, stack borders, and dwindle round trips
 ```
 
-Same private virtual KWin, with three desktops. It lays out a desktop while it is hidden and sends it a window from another desktop, and fails unless every window gets its own slot. It drags a border inside the stack and checks a stack rotation keeps it, and that "Windows in the main column" changed from 1 to 2 and back gives the rows of the setting. In dwindle it checks that a window going fullscreen or minimized and back, and a monocle round trip, keep the splits.
+Lays out a hidden desktop across three desktops and sends it a window from another desktop to confirm every window gets its own slot, verifies stack border drag persistence across rotation and "Windows in the main column" changes, and checks dwindle split retention across fullscreen, minimize, and monocle round trips.
 
-The settings page is checked by hand in a live Plasma session.
+```sh
+tests/fullscreen/run.sh        # check fullscreen geometry and tile restoration
+```
+
+Checks on Xwayland clients that a fullscreen window covers the full screen while sibling windows keep their tiles, then restores every window to its tile.
+
+I test the settings page by hand in a live Plasma session.
 
 </details>
 
+If Stacklet works well on your Plasma desktop, consider [starring the repo](https://github.com/aic0d3r/stacklet) or [rating it on the KDE Store](https://store.kde.org/p/2380552/). You can also [sponsor development on GitHub](https://github.com/sponsors/aic0d3r).
+
 ## Known limits
 
-- Windows on all desktops, minimized, maximized or fullscreen are left alone (they re-tile when restored, in dwindle in the same tile), and so are windows that ask to stay on top, browsers' picture-in-picture windows and windows hidden from both the taskbar and the task switcher (helpers such as Xwayland Video Bridge).
-- Dialogs, About boxes and tool windows that belong to a parent window never tile, and neither do modal dialogs or windows that can't be resized (also when the minimum and maximum size are the same). A non-modal dialog an app opens without a parent looks like a normal window on Wayland, so it tiles: Meta+F floats it.
-- Settings apply when you close or leave System Settings. Changing "Use Meta+arrows" restarts Stacklet (shortcuts can't be removed otherwise): like turning it off and on, that tiles windows floated with Meta+F again and brings back hidden scratchpad windows.
-- Resizing a tiled window from an outer screen edge (or any edge in monocle) doesn't stick: it snaps back to its tile when you let go.
-- A window's minimum size widens its column in master and stack and centered, but a stack can still be shorter than its windows need.
-- Spiral looks the same as master and stack until the fourth window.
-- Dwindle remembers which window split which only until Stacklet restarts; after that it rebuilds the splits in layout order, each window splitting the one before it.
-- Stacklet replaces the Meta+T tile layout on every desktop where it tiles a window. Turning Stacklet off leaves those tiles behind: KWin saves every tile layout and gives a script no hook when it is unloaded, so windows still snap into them. To remove them, hold Meta+T and click the delete button on each tile (the full-screen root stays), on every screen and desktop where Stacklet tiled; or, if you made no tiles of your own, delete the `[Tiling]` group from `~/.config/kwinrc` and log out and in.
-- A script that sends several windows to the other screen at once moves only the first: Stacklet re-tiles the others the moment it moves, and that cancels their move. Send them one at a time.
-- Saved layouts, widths and Meta+Alt+A app changes are written through Plasma's shell (KWin scripts can't write their config), so nothing is saved while plasmashell isn't running. If the settings page is open, close it before using Meta+Alt+A or Apply will overwrite the change. A width still resets when its desktop has no tiled windows, which usually happens when you log out.
-- Scratchpad windows are minimized while hidden, so they stay in the taskbar; restoring one from there shows it.
+- Stacklet leaves alone windows on all desktops, minimized, maximized, or fullscreen (they re-tile when restored, returning to their tile in dwindle), along with always-on-top windows, browsers' picture-in-picture windows, and helpers hidden from both the taskbar and task switcher (such as Xwayland Video Bridge).
+- Parented dialogs, About boxes, tool windows, modal dialogs, and non-resizable windows (including windows where minimum and maximum size match) never tile. A non-modal dialog opened without a parent looks like a normal window on Wayland and tiles (`Meta+F` floats it).
+- Settings apply when you close or leave System Settings; toggling "Use Meta+arrows" restarts Stacklet (the only way to unregister shortcuts), which re-tiles `Meta+F` floated windows and brings back hidden scratchpad windows.
+- Resizing a tiled window from an outer screen edge (or any edge in monocle) snaps back to the tile on release.
+- A window's minimum size widens its column in master and stack and centered master, though a stack can still end up shorter than its windows need.
+- Spiral matches master and stack until a fourth window opens.
+- Dwindle remembers which window split which until Stacklet restarts; after a restart, it rebuilds splits in layout order with each window splitting the previous one.
+- Stacklet replaces the `Meta+T` tile layout on every desktop where it tiles a window, and KWin gives scripts no unload hook to clean them up when you disable Stacklet. To clear leftover tiles, hold `Meta+T` and delete each tile (keeping the full-screen root) on every affected screen and desktop, or delete the `[Tiling]` group from `~/.config/kwinrc` and log out and back in if you have no custom tiles of your own.
+- Moving multiple windows to another screen in one batch moves only the first, because Stacklet re-tiles right after the first move and cancels the rest; send them one at a time.
+- Layout switches, resized widths, and `Meta+Alt+A` app changes save through `plasmashell` (KWin scripts cannot write their own config), so nothing saves while `plasmashell` is not running. Close the settings page before pressing `Meta+Alt+A` or clicking Apply will overwrite the change, and dragged widths reset once a desktop has no tiled windows left (typically on logout).
+- Stacklet minimizes scratchpad windows while hidden, so they stay in the taskbar; restoring one from the taskbar shows it.
 
-## Say thanks
+## Bugs and ideas
 
-If Stacklet saves you some window shuffling, [star it on GitHub](https://github.com/aic0d3r/stacklet) or rate it on the [KDE Store](https://store.kde.org/p/2380552/). That helps other people find it. If you want to chip in, you can [sponsor me on GitHub](https://github.com/sponsors/aic0d3r).
+Report bugs in [GitHub Issues](https://github.com/aic0d3r/stacklet/issues/new/choose) and share ideas or questions in [Discussions](https://github.com/aic0d3r/stacklet/discussions). This is a personal project, so replies may take a day or two.
 
 ## License
 
