@@ -189,7 +189,7 @@ const GAMES_MEDIA = list(
     "steam,steam_app_*,steamwebhelper,net.lutris.lutris,lutris,heroic,com.heroicgameslauncher.hgl,com.usebottles.bottles," +
     "*.exe,wine," + // games & launchers
     "mpv,vlc,org.kde.haruna,io.github.celluloid_player.celluloid,spotify,org.kde.elisa,strawberry"); // media
-const SYSTEM_TITLE = /^(configure\b|settings$|preferences$)/i; // parentless "Configure — App" dialogs
+const SYSTEM_TITLE = /^(configure\s+[—–-]\s+[^—–-]+$|settings$|preferences$)/i; // parentless "Configure — App" dialogs
 const PIP_TITLE = /^picture[- ]in[- ]picture$/i; // browsers' video popouts: plain toplevels, always float
 const matches = (l, c) => l.some(p => p.endsWith("*") ? c.startsWith(p.slice(0, -1)) : p.startsWith("*") ? c.endsWith(p.slice(1)) : p === c);
 // Should a window of class `c` titled `title` tile? o: {tileAll, system, media, tileClasses, floatClasses, tileAnyway}
@@ -455,9 +455,10 @@ if (typeof workspace !== "undefined") {
         !helper(w) && w.output && w.desktops.length === 1 && onActivity(w) &&
         !offScreens.includes(String(w.output.name).toLowerCase()) &&
         !offDesktops.includes(String(w.desktops[0].x11DesktopNumber));
-    // windows of a screen + desktop in layout order; apps pinned as "always main" come first
+    // windows of a screen + desktop in layout order; apps pinned as "always main" come first (except in Spotlight)
     const groupOf = (output, desktop) => {
         const g = order.filter(w => tileable(w) && w.output === output && w.desktops[0] === desktop);
+        if (modeOf(key(output, desktop), desktop).prev) return g;
         const pinned = w => mainClasses.includes(cls(w));
         return [...g.filter(pinned), ...g.filter(w => !pinned(w))];
     };
@@ -516,9 +517,11 @@ if (typeof workspace !== "undefined") {
         // apps have minimum sizes KWin's tiles ignore: widen a column rather than have its windows overlap the next one
         if ((mode === TILE || mode === CENTERED) && wins.length > 1) {
             const area = workspace.clientArea(KWin.MaximizeArea, output, desktop), len = portrait ? area.height : area.width;
-            const need = ws => Math.max(0, ...ws.map(w => (w.minSize ? (portrait ? w.minSize.height : w.minSize.width) : 0) + gap)) / len;
-            const m = Math.min(mainsOf(mode), wins.length - 1);
-            ratio = fitMain(ratio, need(wins.slice(0, m)), need(wins.slice(m)), mode === CENTERED && !portrait ? 2 : 1);
+            if (len > 0) {
+                const need = ws => Math.max(0, ...ws.map(w => (w.minSize ? (portrait ? w.minSize.height : w.minSize.width) : 0) + gap)) / len;
+                const m = Math.min(mainsOf(mode), wins.length - 1);
+                ratio = fitMain(ratio, need(wins.slice(0, m)), need(wins.slice(m)), mode === CENTERED && !portrait ? 2 : 1);
+            }
         }
 
         // where the slots go (relative to the screen)
@@ -709,14 +712,13 @@ if (typeof workspace !== "undefined") {
                 moving.delete(w);
                 if (resizing.delete(w)) { if (order.includes(w) && !w.tile && tileable(w)) retileAll(keysOf(w)); return; } // back into its tile
                 if (!draggedOut.delete(w) || !order.includes(w)) return;
+                const h = home.get(w);
+                if (dragFloats && (!h || h.output === w.output)) return; // stay floating on the same screen
                 // dropped onto another tile: take its place, it takes ours
                 const p = workspace.cursorPos;
                 const hit = order.find(x => x !== w && tileable(x) && x.output === w.output && x.desktops[0] === w.desktops[0] && (g => p.x >= g.x && p.x < g.x + g.width && p.y >= g.y && p.y < g.y + g.height)(x.frameGeometry));
-                // dropped on no tile: snaps back (dragFloats off), floats, or tiles there if it went to another screen
-                const h = home.get(w);
-                if (!hit) { if (!dragFloats || (h && h.output !== w.output)) { floating.delete(w); retileAll(keysOf(w)); } return; }
                 floating.delete(w);
-                swapOrder(order, order.indexOf(w), order.indexOf(hit));
+                if (hit) swapOrder(order, order.indexOf(w), order.indexOf(hit));
                 retileAll(keysOf(w));
             });
         }
@@ -746,11 +748,11 @@ if (typeof workspace !== "undefined") {
     }
 
     // an app that sets its parent, class or title after mapping: decide again (not for Meta+F or scratchpad windows)
-    function reclassify(w) {
+    function reclassify(w, retile = true) {
         if (w.deleted || forced.has(w) || scratch.includes(w) || order.includes(w) === wanted(w)) return;
         if (order.includes(w)) untile(w);
         else if (track(w)) place(w);
-        retileAll(keysOf(w));
+        if (retile) retileAll(keysOf(w));
     }
     const watch = w => { for (const sig of ["transientChanged", "windowClassChanged", "captionChanged"]) w[sig].connect(() => reclassify(w)); };
 
@@ -782,7 +784,7 @@ if (typeof workspace !== "undefined") {
             const was = WIDTHS;
             loadSettings();
             dropChangedWidths(ratios, was, WIDTHS);
-            for (const x of workspace.windowList()) reclassify(x);
+            for (const x of workspace.windowList()) reclassify(x, false);
             for (const w of order) if (!w.deleted && w.tile && !floating.has(w) && !tileable(w)) release(w); // on a screen or desktop now off
             retileAll();
             return;
@@ -906,10 +908,10 @@ if (typeof workspace !== "undefined") {
             focusOrder.delete(k);
             osd("Stacklet: spotlight off, back to " + LAYOUT_LABELS[st.prev.mode]);
         } else {
-            const g = groupOf(w.output, d);
-            focusOrder.set(k, g);
-            if (g[0] !== w) swapOrder(order, order.indexOf(w), order.indexOf(g[0]));
+            focusOrder.set(k, groupOf(w.output, d));
             setMode(k, d, { mode: CENTERED, stash: true, prev: { mode: st.mode, stash: st.stash } });
+            const g = groupOf(w.output, d);
+            if (g[0] !== w) swapOrder(order, order.indexOf(w), order.indexOf(g[0]));
             osd("Stacklet: spotlight on. Meta+Alt+C again goes back.");
         }
         retileAll([k]);
@@ -1060,7 +1062,9 @@ if (typeof workspace !== "undefined") {
             if (st.mode === MONOCLE) { osd("Stacklet: monocle has no main window to resize"); return; }
             if (groupOf(o, d).length < 2) { osd("Stacklet: only one window here, nothing to resize"); return; }
             const [, lo, hi] = WIDTHS[kind];
-            const cur = Math.min(hi, Math.max(lo, (root && laid[k] && laid[k].kind === kind && draggedRatio(root, isPortrait(o), kind, mirror)) || widthOf(k, kind)));
+            const dw = st.mode === DWINDLE && trees[k] && trees[k].kids && laid[k] && laid[k].kind === kind && laid[k].mode === DWINDLE ? dwindleRatios(trees[k], tileRect) : null;
+            const live = dw ? dw.ratio : root && laid[k] && laid[k].kind === kind && draggedRatio(root, isPortrait(o), kind, mirror);
+            const cur = Math.min(hi, Math.max(lo, live || widthOf(k, kind)));
             setWidth(k, kind, cur + delta);
             if (Math.abs(ratios[k][kind] - cur) < 0.001) {
                 osd("Stacklet: main window is already at its " + (delta > 0 ? "largest" : "smallest") +
@@ -1068,10 +1072,7 @@ if (typeof workspace !== "undefined") {
                 return;
             }
             // take in inner dwindle borders dragged since the last layout; the root ratio is the new main size
-            if (st.mode === DWINDLE && trees[k] && trees[k].kids && laid[k] && laid[k].kind === kind && laid[k].mode === DWINDLE) {
-                trees[k] = dwindleRatios(trees[k], tileRect);
-                delete trees[k].ratio;
-            }
+            if (dw) { trees[k] = dw; delete trees[k].ratio; }
             delete laid[k]; // so layOut uses this value instead of re-reading the old tiles
             retileAll([k]);
         });

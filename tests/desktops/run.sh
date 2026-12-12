@@ -62,6 +62,17 @@ fire StackletFlipSplit # d2 | d3 side by side: a pinned direction monocle used t
 check flipped "d1=0,0 880x900 d2=880,0 360x900 d3=1240,0 360x900"
 fire StackletMonocle; fire StackletMonocle
 check monocle "d1=0,0 880x900 d2=880,0 360x900 d3=1240,0 360x900"
+# Spotlight centres the focused window even when another app is pinned as "always main"
+python3 "$HERE/../layouts/hold.py" org.kde.kate 1 60 p > /dev/null 2>&1 &
+sleep 3
+setkey mainClasses org.kde.kate
+on "workspace.activeWindow = W('d2');"
+fire StackletFocusMode
+kjs spot 'const w = workspace.windowList().find(x => x.caption === "d2"); print("SPOT " + Math.round(w.frameGeometry.x) + "," + Math.round(w.frameGeometry.width));'
+spot=$(kwin_log | grep -o "SPOT .*" | tail -1 | cut -d' ' -f2-)
+printf '%-14s %s\n' "spotlight:" "$spot"
+[ "$spot" = "240,1120" ] || { echo "!! expected      240,1120"; bad=1; }
+fire StackletFocusMode
 win quit
 kill -0 $KWIN 2>/dev/null || { echo "!! KWin died"; bad=1; }
 [ $bad -eq 0 ] && echo PASS || echo FAIL

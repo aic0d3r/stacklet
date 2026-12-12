@@ -47,6 +47,13 @@ check below "w1=0,0 880x270 w2=880,0 360x900 w4=0,270 880x315 w5=1240,0 360x900 
 focus w6
 fire StackletFlipSplit
 check flipped "w1=0,0 880x270 w2=880,0 360x900 w4=0,270 440x630 w5=1240,0 360x900 w6=440,270 440x630"
+# flipped vertical root split: drag border to 75%, then GrowMain (+5% -> 80%, not shrinking from default 55%)
+for x in w4 w5 w6; do win close "$x"; done
+focus w1
+fire StackletFlipSplit
+kjs dragroot "const w = workspace.windowList().find(w => w.caption === 'w1'); w.tile.relativeGeometry = { x: 0, y: 0, width: 1, height: 0.75 };"
+fire StackletGrowMain
+check flipgrow "w1=0,0 1600x720 w2=0,720 1600x180"
 win quit
 kill -0 $KWIN 2>/dev/null || { echo "KWin died"; exit 1; }
 exit $bad

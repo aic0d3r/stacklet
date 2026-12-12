@@ -1,6 +1,6 @@
 // node test.js — checks the layout math (the KWin part needs a live session)
 const assert = require("assert");
-const { slotRects, spiralRects, dwindleSync, dwindleRatios, dwindleRects, centeredRects, clampRatio, percentRatio, fractionSizes, pickNeighbor, swapOrder, rotateOrder, placeInSlots, appTiles, toggleApp, migrateApps, settingsChanged, confirmWrite, draggedRatio, movedRatio, dropChangedWidths, fitMain, syncBorders, TERMINALS } = require("./package/contents/code/main.js");
+const { slotRects, spiralRects, dwindleSync, dwindleRatios, dwindleRects, dwindleFlip, centeredRects, clampRatio, percentRatio, fractionSizes, pickNeighbor, swapOrder, rotateOrder, placeInSlots, appTiles, toggleApp, migrateApps, settingsChanged, confirmWrite, draggedRatio, movedRatio, dropChangedWidths, fitMain, syncBorders, TERMINALS } = require("./package/contents/code/main.js");
 
 assert.deepStrictEqual(slotRects(1, 0.55), [{ x: 0, y: 0, width: 1, height: 1 }]);
 const two = slotRects(2, 0.55);
@@ -81,6 +81,8 @@ assert.ok(!appTiles("systemsettings", "KWin Scripts — System Settings", apps()
 assert.ok(!appTiles("kcm_kwin4_genericscripted", "kcmshell6", apps())); // kcmshell6 window of a script's settings page
 assert.ok(!appTiles("steam_app_570", "", apps()) && !appTiles("setup.exe", "", apps()) && !appTiles("pinentry-qt", "", apps()));
 assert.ok(!appTiles("org.kde.dolphin", "Configure — Dolphin", apps())); // parentless config dialog
+assert.ok(appTiles("firefox", "Configure GitHub Actions — Mozilla Firefox", apps())); // browser tab, not a config dialog
+assert.ok(appTiles("org.kde.kate", "configure.ac — Kate", apps())); // file named configure.*, not a config dialog
 assert.ok(appTiles("systemsettings", "", apps({ system: false })));
 assert.ok(appTiles("steam", "", apps({ media: false })) && !appTiles("systemsettings", "", apps({ media: false }))); // two separate switches
 assert.ok(!appTiles("org.keepassxc.keepassxc", "", apps()));
@@ -124,6 +126,11 @@ near(dwindleRatios(tr, w => w === "c" ? null : at[w]).kids[0].ratio || 0.5, 0.5)
 const grown = dwindleSync(rd, ["a", "c", "b", "d"]); // d splits b
 near(grown.kids[0].ratio, 0.3);
 near(dwindleRects(grown, 0.5, 16 / 9).rects[1].y, 0.3);
+// flipping a root split switches it to vertical; dwindleRatios reads the vertical ratio back
+const fl = dwindleSync(null, ["a", "b"]);
+assert.strictEqual(dwindleFlip(fl, "a", 0.55, 16 / 9), true);
+assert.strictEqual(dwindleRects(fl, 0.55, 16 / 9).splits[0], 2);
+near(dwindleRatios(fl, w => w === "a" ? { x: 0, y: 0, width: 1, height: 0.75 } : { x: 0, y: 0.75, width: 1, height: 0.25 }).ratio, 0.75);
 // restart check: tileClasses=kitty, Meta+Alt+A tiles firefox and untiles it again, then the settings page adds firefox
 const seen = { tileClasses: ["", "kitty"] }, now = v => () => v;
 seen.tileClasses.push("kitty,firefox");
