@@ -116,6 +116,12 @@
       <label>Dragging a window out of its tile floats it (off: it snaps back unless dropped on another tile)</label>
       <default>true</default>
     </entry>
+    <entry name="hideTitlebars" type="Int">
+      <label>Hide titlebars on tiled windows (0 off, 1 terminals only, 2 all tiled windows)</label>
+      <default>0</default>
+      <min>0</min>
+      <max>2</max>
+    </entry>
     <entry name="metaArrows" type="Bool">
       <label>Meta+arrows focus and Meta+Shift+arrows swap (needs KWin's Quick Tile keys cleared)</label>
       <default>false</default>

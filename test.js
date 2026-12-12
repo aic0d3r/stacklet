@@ -1,6 +1,6 @@
 // node test.js — checks the layout math (the KWin part needs a live session)
 const assert = require("assert");
-const { slotRects, spiralRects, dwindleSync, dwindleRatios, dwindleRects, centeredRects, clampRatio, percentRatio, fractionSizes, pickNeighbor, swapOrder, rotateOrder, placeInSlots, appTiles, toggleApp, migrateApps, settingsChanged, confirmWrite, draggedRatio, movedRatio, dropChangedWidths, fitMain, TERMINALS } = require("./package/contents/code/main.js");
+const { slotRects, spiralRects, dwindleSync, dwindleRatios, dwindleRects, centeredRects, clampRatio, percentRatio, fractionSizes, pickNeighbor, swapOrder, rotateOrder, placeInSlots, appTiles, toggleApp, migrateApps, settingsChanged, confirmWrite, draggedRatio, movedRatio, dropChangedWidths, fitMain, syncBorders, TERMINALS } = require("./package/contents/code/main.js");
 
 assert.deepStrictEqual(slotRects(1, 0.55), [{ x: 0, y: 0, width: 1, height: 1 }]);
 const two = slotRects(2, 0.55);
@@ -167,5 +167,31 @@ for (const globals of [{ workspace: {} }, { workspace: {}, readConfig: () => "" 
     delete require.cache[mainJs];
     assert.throws(() => require(mainJs), /Plasma 6\.8.*this KWin has no (readConfig|workspace\.rootTile)$/);
     for (const k of Object.keys(globals)) delete global[k];
+}
+// hideTitlebars: strip borders on tiled windows, leave pre-borderless ones alone, restore on untile/maximize/toggle off
+{
+    const a = { noBorder: false }, b = { noBorder: true }, c = { noBorder: false }, borderless = new Set();
+    syncBorders([a, b], borderless, true);
+    assert.strictEqual(a.noBorder, true);
+    assert.strictEqual(b.noBorder, true);
+    assert.ok(borderless.has(a) && !borderless.has(b)); // b was already borderless: don't claim it
+    // a leaves tiling (float / maximize / scratchpad), b leaves tiling too: only a gets its titlebar back
+    syncBorders([c], borderless, true);
+    assert.strictEqual(a.noBorder, false);
+    assert.strictEqual(b.noBorder, true);
+    assert.strictEqual(c.noBorder, true);
+    assert.ok(!borderless.has(a) && borderless.has(c));
+    // c goes fullscreen while setting stays on: leave it untouched until exit
+    c.fullScreen = true;
+    syncBorders([], borderless, true);
+    assert.strictEqual(c.noBorder, true);
+    assert.ok(borderless.has(c));
+    // setting turns off: restore every tracked window (including multiple at once)
+    const d = { noBorder: false }, e = { noBorder: false };
+    syncBorders([c, d, e], borderless, true);
+    assert.strictEqual(borderless.size, 3);
+    syncBorders([c, d, e], borderless, false);
+    assert.ok(!c.noBorder && !d.noBorder && !e.noBorder);
+    assert.strictEqual(borderless.size, 0);
 }
 console.log("ok");

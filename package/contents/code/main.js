@@ -259,7 +259,24 @@ function dropChangedWidths(ratios, was, now) {
     }
 }
 
-if (typeof module !== "undefined") module.exports = { slotRects, spiralRects, dwindleSync, dwindleRatios, dwindleRects, dwindleFlip, centeredRects, clampRatio, percentRatio, fractionSizes, pickNeighbor, swapOrder, rotateOrder, placeInSlots, appTiles, toggleApp, migrateApps, settingsChanged, confirmWrite, draggedRatio, movedRatio, dropChangedWidths, fitMain, list, TERMINALS }; // node self-test
+// Hide titlebars on `tiled` windows when `hide` is on, remembering which ones we changed so we never add a titlebar to a
+// window that had none, and restore them when a window leaves tiling or the setting turns off.
+function syncBorders(tiled, borderless, hide) {
+    const keep = hide ? new Set(tiled) : null;
+    // snapshot before deleting: QJSEngine's Set iterator skips entries when deleted in place
+    for (const w of [...borderless]) if (!keep || !keep.has(w)) {
+        if (!w.deleted && w.fullScreen && hide) continue; // fullscreen already has no border; wait for exit
+        if (!w.deleted) w.noBorder = false;
+        borderless.delete(w);
+    }
+    if (!hide) return;
+    for (const w of tiled) if (!w.deleted && !w.noBorder) {
+        w.noBorder = true;
+        borderless.add(w);
+    }
+}
+
+if (typeof module !== "undefined") module.exports = { slotRects, spiralRects, dwindleSync, dwindleRatios, dwindleRects, dwindleFlip, centeredRects, clampRatio, percentRatio, fractionSizes, pickNeighbor, swapOrder, rotateOrder, placeInSlots, appTiles, toggleApp, migrateApps, settingsChanged, confirmWrite, draggedRatio, movedRatio, dropChangedWidths, fitMain, syncBorders, list, TERMINALS }; // node self-test
 
 const kwinRead = typeof readConfig !== "undefined" ? readConfig : null;
 if (typeof workspace !== "undefined") {
@@ -301,7 +318,7 @@ if (typeof workspace !== "undefined") {
     // Settings. Read again in place when the settings page changes them, so floated windows, the scratchpad
     // and dwindle trees survive (see options.configChanged).
     const apps = {};
-    let defaultRatio, mirror, mainCount, newWindow, gap, smartGaps, mainClasses, focusAfterClose, dragFloats, offScreens, offDesktops,
+    let defaultRatio, mirror, mainCount, newWindow, gap, smartGaps, mainClasses, focusAfterClose, dragFloats, hideTitlebars, offScreens, offDesktops,
         layoutDefault, stashDefault, stashSide, WIDTHS, scratchSize, desktopLayouts, showOsd;
     function loadSettings() {
         Object.assign(apps, { tileAll: flag("tileAll", !flag("appListsV2")), system: flag("floatSystem", true), media: flag("floatMedia", true),
@@ -316,6 +333,8 @@ if (typeof workspace !== "undefined") {
         mainClasses = list(readConfig("mainClasses", "")); // apps that always take the main slot
         focusAfterClose = flag("focusAfterClose", true);
         dragFloats = flag("dragFloats", true);
+        const hb = readConfig("hideTitlebars", 0);
+        hideTitlebars = String(hb) === "true" ? 2 : Math.max(0, Math.min(2, Number(hb) || 0)); // 0 off, 1 terminals, 2 all
         offScreens = list(readConfig("disabledScreens", ""));
         offDesktops = list(readConfig("disabledDesktops", ""));
         layoutDefault = flag("layoutDwindle") ? DWINDLE : flag("layoutCentered") ? CENTERED : flag("layoutMonocle") ? MONOCLE : flag("layoutSpiral") ? SPIRAL : TILE;
@@ -389,6 +408,8 @@ if (typeof workspace !== "undefined") {
     const parked = new Map();     // window out of the layout for now -> {k, tree}: its group's dwindle tree from before, so coming back puts it in the same tile
     const assigned = new Map();   // window -> the tile we last put it in
     const maxing = new Set();     // windows asked to maximize whose client hasn't answered yet: already out of the layout
+    const borderless = new Set(); // windows whose titlebar Stacklet hid (so we restore only those)
+    const terminalClasses = list(TERMINALS);
     const inTree = (n, w) => n && (n.kids ? n.kids.some(x => inTree(x, w)) : n === w);
     let active = null, prevActive = null, closedActive = null, pendingFocus = null;
     const trees = {};           // group key -> dwindle tree (not saved: rebuilt in layout order after a restart)
@@ -605,8 +626,11 @@ if (typeof workspace !== "undefined") {
 
     // Re-lay out the groups named in `only` (keys), or all of them when omitted.
     function retileAll(only) {
+        const tiled = order.filter(tileable);
+        const strip = hideTitlebars === 2 ? tiled : hideTitlebars === 1 ? tiled.filter(w => terminalClasses.includes(cls(w))) : [];
+        syncBorders(strip, borderless, hideTitlebars > 0);
         const next = {};
-        for (const w of order) if (tileable(w)) next[key(w.output, w.desktops[0])] = { output: w.output, desktop: w.desktops[0] };
+        for (const w of tiled) next[key(w.output, w.desktops[0])] = { output: w.output, desktop: w.desktops[0] };
         for (const k in next) {
             if (only && !only.includes(k)) continue;
             try { layOut(next[k].output, next[k].desktop); } catch (e) { print("Stacklet: laying out " + k + " failed: " + e); } // one bad group shouldn't stop the rest
@@ -763,6 +787,7 @@ if (typeof workspace !== "undefined") {
         // loaded; reconfigure runs start after its timer, once we're gone.
         // The scratchpad list dies with us: hand its windows back first (a shown one is pinned on top, on every desktop).
         for (const w of scratch) { w.keepAbove = false; w.onAllDesktops = false; w.minimized = false; }
+        syncBorders([], borderless, false);
         callDBus("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting", "unloadScript", "stacklet");
         reconfigure();
     });
@@ -800,6 +825,7 @@ if (typeof workspace !== "undefined") {
         parked.delete(w);
         assigned.delete(w);
         maxing.delete(w);
+        borderless.delete(w);
         if (active === w) active = null;
         if (closedActive === w) closedActive = null;
         if (prevActive === w) prevActive = null;
