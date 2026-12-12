@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0
+
+- New: "Hide titlebars" setting on the Behavior tab (Off, Terminals only, or All tiled windows). Removes KWin titlebars while windows are tiled and restores them when a window floats, maximizes, or goes to the scratchpad, or when you turn the setting off. Apps that draw their own titlebar (browsers, GTK apps) keep theirs, and Stacklet remembers which titlebars it hid across reloads.
+- Fixed: turning Spotlight (Meta+Alt+C) off restores the previous window order even when Spotlight swapped the focused window into the center.
+- Fixed: in dwindle, grow and shrink main window (Meta+Alt+] / Meta+Alt+[) now step from a dragged border instead of jumping to the saved width.
+- Fixed: normal windows whose title starts with "Configure" (such as a browser tab) no longer float as if they were "Configure - App" dialogs.
+
 ## 1.5.1
 
 - Fixed: changing "Main window width" (and the centered and side column widths) didn't reach a screen that already had windows: every screen laid out twice kept its width as if you had dragged it. Now only a border you really dragged keeps its width. Widths that older versions stored this way are dropped when they match the setting, so the setting applies again.

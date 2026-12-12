@@ -98,6 +98,10 @@ Source and bug reports: https://github.com/aic0d3r/stacklet
 
 tiling, tiling window manager, window management, kwin script, plasma 6, terminals, i3, productivity
 
+## Changelog 1.6.0
+
+New "Hide titlebars" setting on the Behavior tab (Off, Terminals only, or All tiled windows): removes KWin titlebars while windows are tiled and restores them when a window floats, maximizes, or goes to the scratchpad, or when you turn the setting off (remembered across reloads). Fixes: Spotlight (Meta+Alt+C) restores the previous window order when turned off; in dwindle, Meta+Alt+] and Meta+Alt+[ step from a dragged border instead of jumping to the saved width; normal windows whose title starts with "Configure" no longer float as system dialogs.
+
 ## Changelog 1.5.1
 
 Fixed: a tiled window that went fullscreen with another window on its screen could stay the size of its tile — the gap around it, the panel showing instead of covered — until it left fullscreen; its tile is now left alone while it is fullscreen, and the screen is laid out again when it comes back. Changing "Main window width" (and the centered and side column widths) now reaches screens that already had windows instead of keeping a dragged width; changing a width on the settings page also resets the widths you dragged for that layout, so the new width applies on every screen. Thanks to RixzZ.
