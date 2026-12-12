@@ -368,11 +368,14 @@ if (typeof workspace !== "undefined") {
     const baseOf = desktop => String(desktop.x11DesktopNumber) in desktopLayouts ? desktopLayouts[String(desktop.x11DesktopNumber)] : layoutDefault;
     // group key -> {mode, stash, base, prev?} picked with the shortcuts, kept across restarts in `savedState`.
     // `base` is the settings layout at the time: once the settings page changes it, the entry is ignored.
-    let modes = {}, ratios = {}; // ratios: group key -> {m, c, s} main widths the user dragged or set
+    let modes = {}, ratios = {}, savedBorderless = []; // ratios: group key -> {m, c, s} main widths the user dragged or set
     let savedJson = String(kwinRead("savedState", "")); // not in `seen`: our own state, no reason to restart
     try {
         const s = JSON.parse(savedJson || "{}");
-        if (s && typeof s.modes === "object" && typeof s.ratios === "object") ({ modes, ratios } = s);
+        if (s && typeof s.modes === "object" && typeof s.ratios === "object") {
+            ({ modes, ratios } = s);
+            if (Array.isArray(s.borderless)) savedBorderless = s.borderless;
+        }
     } catch (e) { /* unreadable: start fresh */ }
     // up to 1.5.0 every screen saved its width as dragged (see movedRatio): one equal to the setting is no drag, so it follows the setting again
     // shortcut: one saved under an older setting can't be told from a real drag and stays; drag that border once
@@ -389,7 +392,8 @@ if (typeof workspace !== "undefined") {
     const widthOf = (k, kind) => clampRatio((ratios[k] || {})[kind], WIDTHS[kind][1], WIDTHS[kind][2], WIDTHS[kind][0]);
     const setWidth = (k, kind, v) => { (ratios[k] = ratios[k] || {})[kind] = Math.min(WIDTHS[kind][2], Math.max(WIDTHS[kind][1], Number(v) || WIDTHS[kind][0])); };
     function save() {
-        const json = JSON.stringify({ modes, ratios });
+        const b = [...borderless].filter(w => !w.deleted).map(w => String(w.internalId));
+        const json = JSON.stringify(b.length ? { modes, ratios, borderless: b } : { modes, ratios });
         if (json === savedJson) return;
         savedJson = json;
         writeConfig({ savedState: json });
@@ -1075,7 +1079,10 @@ if (typeof workspace !== "undefined") {
 
     // an error here at the top level makes KWin delete the script while it still shows as enabled
     try {
-        for (const w of workspace.windowList()) { watch(w); track(w); }
+        for (const w of workspace.windowList()) {
+            if (savedBorderless.includes(String(w.internalId))) borderless.add(w);
+            watch(w); track(w);
+        }
         retileAll();
     } catch (e) { print("Stacklet: start failed: " + e); }
     if (!flag("welcomed")) { // once: nothing visible happens until a tiled app opens

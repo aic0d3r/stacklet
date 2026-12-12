@@ -65,6 +65,18 @@ check_nb all2 "g1=1 g2=1 t1=1 t2=1"
 set_mode 0
 check_nb off1 "g1=0 g2=0 t1=0 t2=0"
 
+# reload survival: borderless windows remembered via savedState still restore after unload + reload
+set_mode 2
+check_nb pre_rl "g1=1 g2=1 t1=1 t2=1"
+kjs ids 'print("IDS " + JSON.stringify(workspace.windowList().filter(w => w.normalWindow).map(w => String(w.internalId))));'
+ids=$(kwin_log | grep -o 'IDS \[.*' | tail -1 | cut -d' ' -f2-)
+kwriteconfig6 --file kwinrc --group Script-stacklet --key savedState "{\"modes\":{},\"ratios\":{},\"borderless\":$ids}"
+kwriteconfig6 --file kwinrc --group Script-stacklet --key hideTitlebars 0
+qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript stacklet > /dev/null
+qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure
+sleep 3
+check_nb post_rl "g1=0 g2=0 t1=0 t2=0"
+
 kill -0 $KWIN 2>/dev/null || { echo "!! KWin died"; bad=1; }
 [ $bad -eq 0 ] && echo PASS || echo FAIL
 exit $bad
